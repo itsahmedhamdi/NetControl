@@ -405,7 +405,7 @@ class _WeatherPageState extends State<WeatherPage> {
                         }
                         return ListView.separated(
                           itemCount: records.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final record = records[index];
                             final saved = _savedAt(record);
@@ -468,8 +468,8 @@ class _WeatherPageState extends State<WeatherPage> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        border: Border.all(color: color.withOpacity(0.35)),
+        color: color.withValues(alpha: 0.08),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -632,7 +632,7 @@ class _WeatherPageState extends State<WeatherPage> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: count,
-            separatorBuilder: (_, __) => const SizedBox(width: 9),
+            separatorBuilder: (_, _) => const SizedBox(width: 9),
             itemBuilder: (context, index) {
               final code = _integer(codes[index]);
               final rainChance = index < rain.length ? _integer(rain[index]) : 0;

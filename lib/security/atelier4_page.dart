@@ -290,7 +290,7 @@ if (response.statusCode == 401) {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: _lime.withOpacity(0.12),
+                color: _lime.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.manage_search_rounded, color: _lime),
@@ -308,8 +308,8 @@ if (response.statusCode == 401) {
           Container(
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: _blue.withOpacity(0.07),
-              border: Border.all(color: _blue.withOpacity(0.20)),
+              color: _blue.withValues(alpha: 0.07),
+              border: Border.all(color: _blue.withValues(alpha: 0.20)),
               borderRadius: BorderRadius.circular(9),
             ),
             child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -425,7 +425,7 @@ if (response.statusCode == 401) {
 
   Widget _analysisCounter(String value, String label, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: color.withOpacity(0.09), border: Border.all(color: color.withOpacity(0.28)), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.09), border: Border.all(color: color.withValues(alpha: 0.28)), borderRadius: BorderRadius.circular(8)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(value, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(width: 6),
@@ -452,11 +452,11 @@ if (response.statusCode == 401) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(color: const Color(0xFF0D110F), border: Border.all(color: color.withOpacity(0.28)), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: const Color(0xFF0D110F), border: Border.all(color: color.withValues(alpha: 0.28)), borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text(finding.title, style: const TextStyle(color: _text, fontSize: 12, fontWeight: FontWeight.w800)),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(5)), child: Text(finding.statusLabel.toUpperCase(), style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(5)), child: Text(finding.statusLabel.toUpperCase(), style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800))),
         ]),
         const SizedBox(height: 8),
         Row(children: [
@@ -511,7 +511,7 @@ if (response.statusCode == 401) {
   Widget _scopeNotice() {
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(color: _blue.withOpacity(0.08), border: Border.all(color: _blue.withOpacity(0.28)), borderRadius: BorderRadius.circular(13)),
+      decoration: BoxDecoration(color: _blue.withValues(alpha: 0.08), border: Border.all(color: _blue.withValues(alpha: 0.28)), borderRadius: BorderRadius.circular(13)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: const [
         Icon(Icons.info_outline_rounded, color: _blue, size: 21),
         SizedBox(width: 11),
@@ -632,10 +632,10 @@ if (response.statusCode == 401) {
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          leading: Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 20)),
+          leading: Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 20)),
           title: Text('$number  $title', style: const TextStyle(color: _text, fontWeight: FontWeight.w700, fontSize: 13)),
           subtitle: Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [
-            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(5)), child: Text(severity, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.5))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(5)), child: Text(severity, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.5))),
             const SizedBox(width: 9),
             Icon(passed ? Icons.check_circle : Icons.pending_outlined, color: passed ? _lime : _muted, size: 13),
             const SizedBox(width: 5),
@@ -659,11 +659,11 @@ if (response.statusCode == 401) {
                   ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
                   : Icon(passed ? Icons.check_circle_outline : Icons.play_arrow_rounded, size: 17),
               label: Text(running ? 'Test en cours…' : actionLabel),
-              style: OutlinedButton.styleFrom(foregroundColor: _lime, side: BorderSide(color: _lime.withOpacity(0.45)), padding: const EdgeInsets.symmetric(vertical: 12)),
+              style: OutlinedButton.styleFrom(foregroundColor: _lime, side: BorderSide(color: _lime.withValues(alpha: 0.45)), padding: const EdgeInsets.symmetric(vertical: 12)),
             )),
             if (result != 'Test non exécuté') ...[
               const SizedBox(height: 9),
-              Container(width: double.infinity, padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: (passed ? _lime : _orange).withOpacity(0.08), borderRadius: BorderRadius.circular(9)), child: Text(result, style: TextStyle(color: passed ? _lime : _orange, fontSize: 11, height: 1.4))),
+              Container(width: double.infinity, padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: (passed ? _lime : _orange).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(9)), child: Text(result, style: TextStyle(color: passed ? _lime : _orange, fontSize: 11, height: 1.4))),
             ],
           ],
         ),
@@ -742,7 +742,7 @@ class _RailItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
-          decoration: BoxDecoration(color: selected ? const Color(0xFFC8FF35).withOpacity(0.12) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: selected ? const Color(0xFFC8FF35).withValues(alpha: 0.12) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
           child: Row(children: [Icon(icon, size: 18, color: selected ? const Color(0xFFC8FF35) : const Color(0xFF929D96)), const SizedBox(width: 11), Text(label, style: TextStyle(color: selected ? const Color(0xFFC8FF35) : const Color(0xFF929D96), fontSize: 12, fontWeight: selected ? FontWeight.w700 : FontWeight.w400))]),
         ),
       );

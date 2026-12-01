@@ -701,7 +701,7 @@ class AuthPageFrame extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(28),
                   decoration: BoxDecoration(
-                    color: AppColors.surface.withOpacity(0.97),
+                    color: AppColors.surface.withValues(alpha: 0.97),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: AppColors.border),
                     boxShadow: const [
@@ -811,7 +811,7 @@ class AuthPrimaryButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.lime,
           foregroundColor: Colors.black,
-          disabledBackgroundColor: AppColors.lime.withOpacity(0.5),
+          disabledBackgroundColor: AppColors.lime.withValues(alpha: 0.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: isLoading
@@ -829,9 +829,9 @@ class AuthErrorMessage extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: AppColors.red.withOpacity(0.1),
+          color: AppColors.red.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.red.withOpacity(0.45)),
+          border: Border.all(color: AppColors.red.withValues(alpha: 0.45)),
         ),
         child: Row(
           children: [
@@ -1028,7 +1028,7 @@ class NavItem extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 7),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? AppColors.lime.withOpacity(0.12) : Colors.transparent,
+          color: selected ? AppColors.lime.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
         ),
         child: Row(
@@ -1312,7 +1312,7 @@ class _DashboardContentState extends State<DashboardContent> {
                   const SizedBox(height: 12),
                   Text(
                     'Source : Windows / psutil • Actualisation automatique toutes les 2 secondes',
-                    style: TextStyle(color: AppColors.muted.withOpacity(0.8), fontSize: 9),
+                    style: TextStyle(color: AppColors.muted.withValues(alpha: 0.8), fontSize: 9),
                   ),
                 ],
               ),
@@ -1405,8 +1405,8 @@ class AlertBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.09),
-        border: Border.all(color: color.withOpacity(0.30)),
+        color: color.withValues(alpha: 0.09),
+        border: Border.all(color: color.withValues(alpha: 0.30)),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
@@ -1483,7 +1483,7 @@ class ServerStatusCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: AppColors.lime.withOpacity(0.12),
+                  color: AppColors.lime.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Stack(
@@ -1601,7 +1601,7 @@ class StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(30),
       ),
       child: Row(
@@ -1940,7 +1940,7 @@ class LineChartPainter extends CustomPainter {
     if (values.length < 2 || size.isEmpty) return;
 
     final gridPaint = Paint()
-      ..color = AppColors.border.withOpacity(0.75)
+      ..color = AppColors.border.withValues(alpha: 0.75)
       ..strokeWidth = 1;
 
     for (var i = 0; i <= 3; i++) {
@@ -1980,7 +1980,7 @@ class LineChartPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [color.withOpacity(0.28), color.withOpacity(0.01)],
+        colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0.01)],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawPath(fillPath, fillPaint);
 
@@ -1998,7 +1998,7 @@ class LineChartPainter extends CustomPainter {
       lastPoint,
       7.5,
       Paint()
-        ..color = color.withOpacity(0.18)
+        ..color = color.withValues(alpha: 0.18)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
