@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
+import '../theme/netcontrol_theme.dart';
+
 const String weatherCacheBoxName = 'atelier3_weather_cache';
 
 class WeatherPage extends StatefulWidget {
@@ -15,23 +17,15 @@ class WeatherPage extends StatefulWidget {
 }
 
 class _WeatherPageState extends State<WeatherPage> {
-  static const Color _background = Color(0xFF090C0A);
-  static const Color _panel = Color(0xFF141A16);
-  static const Color _border = Color(0xFF29352D);
-  static const Color _text = Color(0xFFF4F7F4);
-  static const Color _muted = Color(0xFF9AA79E);
-  static const Color _lime = Color(0xFFC8FF35);
-  static const Color _blue = Color(0xFF68B8FF);
-  static const Color _orange = Color(0xFFFFB454);
-
   static const String _geocodingUrl =
       'https://geocoding-api.open-meteo.com/v1/search';
   static const String _forecastUrl = 'https://api.open-meteo.com/v1/forecast';
 
   late final Box<Map> _cache;
   late final Dio _dio;
-  final TextEditingController _cityController =
-      TextEditingController(text: 'Sousse');
+  final TextEditingController _cityController = TextEditingController(
+    text: 'Sousse',
+  );
 
   Map<String, dynamic>? _weather;
   bool _isLoading = false;
@@ -56,7 +50,9 @@ class _WeatherPageState extends State<WeatherPage> {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          debugPrint('[Atelier 03][WEATHER REQUEST] ${options.method} ${options.uri}');
+          debugPrint(
+            '[Atelier 03][WEATHER REQUEST] ${options.method} ${options.uri}',
+          );
           handler.next(options);
         },
         onResponse: (response, handler) {
@@ -216,7 +212,8 @@ class _WeatherPageState extends State<WeatherPage> {
     final normalizedQuery = city.toLowerCase().split(',').first.trim();
     final matching = _history.where((item) {
       final savedCity = (item['city'] ?? '').toString().toLowerCase();
-      return savedCity == normalizedQuery || savedCity.startsWith(normalizedQuery);
+      return savedCity == normalizedQuery ||
+          savedCity.startsWith(normalizedQuery);
     }).toList();
     final cached = matching.isEmpty ? null : matching.first;
     setState(() {
@@ -271,7 +268,8 @@ class _WeatherPageState extends State<WeatherPage> {
   }
 
   IconData _weatherIcon(int code, {bool isDay = true}) {
-    if (code == 0) return isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round;
+    if (code == 0)
+      return isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round;
     if (code == 1 || code == 2) return Icons.cloud_queue_rounded;
     if (code == 3) return Icons.cloud_rounded;
     if (code == 45 || code == 48) return Icons.blur_on_rounded;
@@ -321,7 +319,7 @@ class _WeatherPageState extends State<WeatherPage> {
     final horizontal = width < 600 ? 16.0 : 28.0;
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: context.netColors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -332,24 +330,53 @@ class _WeatherPageState extends State<WeatherPage> {
                   IconButton(
                     tooltip: 'Retour au dashboard',
                     onPressed: () => context.go('/'),
-                    icon: const Icon(Icons.arrow_back_rounded, color: _text),
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      color: context.netColors.text,
+                    ),
                   ),
                   const SizedBox(width: 7),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Météo', style: TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.w800)),
-                        Text('Prévisions météo • API REST • cache local hors ligne', style: TextStyle(color: _muted, fontSize: 11)),
+                        Text(
+                          'Météo',
+                          style: TextStyle(
+                            color: context.netColors.text,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Prévisions météo • API REST • cache local hors ligne',
+                          style: TextStyle(
+                            color: context.netColors.muted,
+                            fontSize: 11,
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                  const ThemeModeToggle(),
                   IconButton(
                     tooltip: 'Actualiser la météo',
-                    onPressed: _isLoading ? null : () => _loadWeather(_cityController.text),
+                    onPressed: _isLoading
+                        ? null
+                        : () => _loadWeather(_cityController.text),
                     icon: _isLoading
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _lime))
-                        : const Icon(Icons.refresh_rounded, color: _text),
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: context.netColors.accent,
+                            ),
+                          )
+                        : Icon(
+                            Icons.refresh_rounded,
+                            color: context.netColors.text,
+                          ),
                   ),
                 ],
               ),
@@ -366,7 +393,9 @@ class _WeatherPageState extends State<WeatherPage> {
                     const _WeatherLoadingPanel()
                   else if (!dataExists)
                     _WeatherEmptyPanel(
-                      message: _errorMessage ?? 'Recherchez une ville pour charger la météo.',
+                      message:
+                          _errorMessage ??
+                          'Recherchez une ville pour charger la météo.',
                       onRetry: () => _loadWeather(_cityController.text),
                     )
                   else ...[
@@ -379,19 +408,32 @@ class _WeatherPageState extends State<WeatherPage> {
                   const SizedBox(height: 24),
                   Row(
                     children: [
-                      const Expanded(
-                        child: Text('Historique local', style: TextStyle(color: _text, fontSize: 17, fontWeight: FontWeight.w700)),
+                      Expanded(
+                        child: Text(
+                          'Historique local',
+                          style: TextStyle(
+                            color: context.netColors.text,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       TextButton.icon(
                         onPressed: _history.isEmpty ? null : _clearHistory,
-                        icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 17,
+                        ),
                         label: const Text('Vider'),
                       ),
                     ],
                   ),
                   Text(
                     'Hive conserve les 30 dernières consultations météo sur cet appareil.',
-                    style: const TextStyle(color: _muted, fontSize: 11),
+                    style: TextStyle(
+                      color: context.netColors.muted,
+                      fontSize: 11,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -401,7 +443,9 @@ class _WeatherPageState extends State<WeatherPage> {
                       builder: (context, box, child) {
                         final records = _history;
                         if (records.isEmpty) {
-                          return const _WeatherEmptyPanel(message: 'Aucune donnée météo enregistrée.');
+                          return const _WeatherEmptyPanel(
+                            message: 'Aucune donnée météo enregistrée.',
+                          );
                         }
                         return ListView.separated(
                           itemCount: records.length,
@@ -409,27 +453,67 @@ class _WeatherPageState extends State<WeatherPage> {
                           itemBuilder: (context, index) {
                             final record = records[index];
                             final saved = _savedAt(record);
-                            final recordCurrent = Map<String, dynamic>.from((record['current'] as Map?) ?? {});
-                            final temp = _number(recordCurrent['temperature_2m']);
-                            final weatherCode = _integer(recordCurrent['weather_code']);
+                            final recordCurrent = Map<String, dynamic>.from(
+                              (record['current'] as Map?) ?? {},
+                            );
+                            final temp = _number(
+                              recordCurrent['temperature_2m'],
+                            );
+                            final weatherCode = _integer(
+                              recordCurrent['weather_code'],
+                            );
                             return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-                              decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(12), border: Border.all(color: _border)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 11,
+                              ),
+                              decoration: BoxDecoration(
+                                color: context.netColors.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: context.netColors.border,
+                                ),
+                              ),
                               child: Row(
                                 children: [
-                                  Icon(_weatherIcon(weatherCode), color: _blue, size: 22),
+                                  Icon(
+                                    _weatherIcon(weatherCode),
+                                    color: context.netColors.blue,
+                                    size: 22,
+                                  ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text('${record['city'] ?? 'Ville'} · ${_description(weatherCode)}', style: const TextStyle(color: _text, fontSize: 12, fontWeight: FontWeight.w600)),
+                                        Text(
+                                          '${record['city'] ?? 'Ville'} · ${_description(weatherCode)}',
+                                          style: TextStyle(
+                                            color: context.netColors.text,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
                                         const SizedBox(height: 3),
-                                        Text(_formatSavedAt(saved), style: const TextStyle(color: _muted, fontSize: 10)),
+                                        Text(
+                                          _formatSavedAt(saved),
+                                          style: TextStyle(
+                                            color: context.netColors.muted,
+                                            fontSize: 10,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
-                                  Text('${temp.toStringAsFixed(0)}°C', style: const TextStyle(color: _text, fontSize: 18, fontWeight: FontWeight.w700)),
+                                  Text(
+                                    '${temp.toStringAsFixed(0)}°C',
+                                    style: TextStyle(
+                                      color: context.netColors.text,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ],
                               ),
                             );
@@ -439,9 +523,13 @@ class _WeatherPageState extends State<WeatherPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Source météo et recherche de villes : Open-Meteo. En cas de coupure réseau, les dernières données météo sauvegardées dans Hive restent consultables.',
-                    style: TextStyle(color: _muted, fontSize: 10, height: 1.45),
+                    style: TextStyle(
+                      color: context.netColors.muted,
+                      fontSize: 10,
+                      height: 1.45,
+                    ),
                   ),
                 ],
               ),
@@ -453,17 +541,19 @@ class _WeatherPageState extends State<WeatherPage> {
   }
 
   Widget _buildConnectionBanner() {
-    final color = _isOnline ? _lime : _orange;
+    final color = _isOnline
+        ? context.netColors.accent
+        : context.netColors.orange;
     final title = _isOnline
         ? 'API disponible — météo actualisée'
         : _isUsingCache
-            ? 'Mode hors ligne — données locales'
-            : 'API météo indisponible';
+        ? 'Mode hors ligne — données locales'
+        : 'API météo indisponible';
     final subtitle = _isOnline
         ? 'Les données viennent de l’API Open-Meteo et sont sauvegardées dans Hive.'
         : _isUsingCache
-            ? 'Connexion impossible. La dernière météo enregistrée reste consultable.'
-            : (_errorMessage ?? 'Aucune donnée locale disponible pour le moment.');
+        ? 'Connexion impossible. La dernière météo enregistrée reste consultable.'
+        : (_errorMessage ?? 'Aucune donnée locale disponible pour le moment.');
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -475,18 +565,41 @@ class _WeatherPageState extends State<WeatherPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(_isOnline ? Icons.cloud_done_rounded : Icons.cloud_off_rounded, color: color),
+          Icon(
+            _isOnline ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+            color: color,
+          ),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w700)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11, height: 1.4)),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: context.netColors.muted,
+                    fontSize: 11,
+                    height: 1.4,
+                  ),
+                ),
                 if (_lastUpdated != null) ...[
                   const SizedBox(height: 5),
-                  Text('Dernière sauvegarde : ${_formatSavedAt(_lastUpdated)}', style: const TextStyle(color: _muted, fontSize: 10)),
+                  Text(
+                    'Dernière sauvegarde : ${_formatSavedAt(_lastUpdated)}',
+                    style: TextStyle(
+                      color: context.netColors.muted,
+                      fontSize: 10,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -502,18 +615,34 @@ class _WeatherPageState extends State<WeatherPage> {
         Expanded(
           child: TextField(
             controller: _cityController,
-            style: const TextStyle(color: _text, fontSize: 13),
+            style: TextStyle(color: context.netColors.text, fontSize: 13),
             textInputAction: TextInputAction.search,
             onSubmitted: (value) => _loadWeather(value),
             decoration: InputDecoration(
               hintText: 'Rechercher une ville (ex. Sousse, Tunisia)',
-              hintStyle: const TextStyle(color: _muted, fontSize: 12),
-              prefixIcon: const Icon(Icons.location_on_outlined, color: _lime, size: 19),
+              hintStyle: TextStyle(
+                color: context.netColors.muted,
+                fontSize: 12,
+              ),
+              prefixIcon: Icon(
+                Icons.location_on_outlined,
+                color: context.netColors.accent,
+                size: 19,
+              ),
               filled: true,
-              fillColor: _panel,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _lime)),
+              fillColor: context.netColors.surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 14,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: context.netColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: context.netColors.accent),
+              ),
             ),
           ),
         ),
@@ -521,8 +650,16 @@ class _WeatherPageState extends State<WeatherPage> {
         SizedBox(
           height: 49,
           child: FilledButton.icon(
-            onPressed: _isLoading ? null : () => _loadWeather(_cityController.text),
-            style: FilledButton.styleFrom(backgroundColor: _lime, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11))),
+            onPressed: _isLoading
+                ? null
+                : () => _loadWeather(_cityController.text),
+            style: FilledButton.styleFrom(
+              backgroundColor: context.netColors.accent,
+              foregroundColor: context.netColors.buttonText,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(11),
+              ),
+            ),
             icon: const Icon(Icons.search_rounded, size: 17),
             label: const Text('Chercher'),
           ),
@@ -531,11 +668,19 @@ class _WeatherPageState extends State<WeatherPage> {
     );
   }
 
-  Widget _buildCurrentWeather(Map<String, dynamic> current, int code, bool isDay) {
+  Widget _buildCurrentWeather(
+    Map<String, dynamic> current,
+    int code,
+    bool isDay,
+  ) {
     final city = (_weather?['city'] ?? _currentQuery).toString();
     final country = (_weather?['country'] ?? '').toString();
     final admin1 = (_weather?['admin1'] ?? '').toString();
-    final place = [city, admin1, country].where((part) => part.toString().isNotEmpty).join(', ');
+    final place = [
+      city,
+      admin1,
+      country,
+    ].where((part) => part.toString().isNotEmpty).join(', ');
     final temp = _number(current['temperature_2m']);
     final apparent = _number(current['apparent_temperature']);
     const unit = '°C';
@@ -543,47 +688,102 @@ class _WeatherPageState extends State<WeatherPage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF1C3024), Color(0xFF111A14)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: LinearGradient(
+          colors: [context.netColors.heroStart, context.netColors.heroEnd],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: _border),
+        border: Border.all(color: context.netColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.location_on_rounded, color: _lime, size: 16),
+              Icon(
+                Icons.location_on_rounded,
+                color: context.netColors.accent,
+                size: 16,
+              ),
               const SizedBox(width: 5),
-              Expanded(child: Text(place, style: const TextStyle(color: _text, fontSize: 13, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
-              Icon(isDay ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined, color: _orange, size: 19),
+              Expanded(
+                child: Text(
+                  place,
+                  style: TextStyle(
+                    color: context.netColors.text,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(
+                isDay ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined,
+                color: context.netColors.orange,
+                size: 19,
+              ),
             ],
           ),
           const SizedBox(height: 22),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(_weatherIcon(code, isDay: isDay), color: _lime, size: 62),
+              Icon(
+                _weatherIcon(code, isDay: isDay),
+                color: context.netColors.accent,
+                size: 62,
+              ),
               const SizedBox(width: 18),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${temp.toStringAsFixed(0)}$unit', style: const TextStyle(color: _text, fontSize: 48, height: 1, fontWeight: FontWeight.w700, letterSpacing: -2)),
+                    Text(
+                      '${temp.toStringAsFixed(0)}$unit',
+                      style: TextStyle(
+                        color: context.netColors.text,
+                        fontSize: 48,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -2,
+                      ),
+                    ),
                     const SizedBox(height: 7),
-                    Text(_description(code), style: const TextStyle(color: _text, fontSize: 15, fontWeight: FontWeight.w600)),
+                    Text(
+                      _description(code),
+                      style: TextStyle(
+                        color: context.netColors.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text('Ressenti ${apparent.toStringAsFixed(0)}$unit', style: const TextStyle(color: _muted, fontSize: 11)),
+                    Text(
+                      'Ressenti ${apparent.toStringAsFixed(0)}$unit',
+                      style: TextStyle(
+                        color: context.netColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
                   ],
                 ),
               ),
               if (_isUsingCache)
-                const Chip(avatar: Icon(Icons.storage_rounded, size: 14), label: Text('CACHE'), visualDensity: VisualDensity.compact),
+                const Chip(
+                  avatar: Icon(Icons.storage_rounded, size: 14),
+                  label: Text('CACHE'),
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
           const SizedBox(height: 20),
-          Container(height: 1, color: _border),
+          Container(height: 1, color: context.netColors.border),
           const SizedBox(height: 13),
-          Text('Mis à jour : ${_formatSavedAt(_lastUpdated)}', style: const TextStyle(color: _muted, fontSize: 10)),
+          Text(
+            'Mis à jour : ${_formatSavedAt(_lastUpdated)}',
+            style: TextStyle(color: context.netColors.muted, fontSize: 10),
+          ),
         ],
       ),
     );
@@ -591,10 +791,27 @@ class _WeatherPageState extends State<WeatherPage> {
 
   Widget _buildDetails(Map<String, dynamic> current) {
     final items = <Widget>[
-      _WeatherDetail(icon: Icons.water_drop_outlined, label: 'Humidité', value: '${_integer(current['relative_humidity_2m'])} %'),
-      _WeatherDetail(icon: Icons.air_rounded, label: 'Vent', value: '${_number(current['wind_speed_10m']).toStringAsFixed(0)} km/h'),
-      _WeatherDetail(icon: Icons.opacity_rounded, label: 'Précipitations', value: '${_number(current['precipitation']).toStringAsFixed(1)} mm'),
-      _WeatherDetail(icon: Icons.thermostat_rounded, label: 'Ressenti', value: '${_number(current['apparent_temperature']).toStringAsFixed(0)} °C'),
+      _WeatherDetail(
+        icon: Icons.water_drop_outlined,
+        label: 'Humidité',
+        value: '${_integer(current['relative_humidity_2m'])} %',
+      ),
+      _WeatherDetail(
+        icon: Icons.air_rounded,
+        label: 'Vent',
+        value: '${_number(current['wind_speed_10m']).toStringAsFixed(0)} km/h',
+      ),
+      _WeatherDetail(
+        icon: Icons.opacity_rounded,
+        label: 'Précipitations',
+        value: '${_number(current['precipitation']).toStringAsFixed(1)} mm',
+      ),
+      _WeatherDetail(
+        icon: Icons.thermostat_rounded,
+        label: 'Ressenti',
+        value:
+            '${_number(current['apparent_temperature']).toStringAsFixed(0)} °C',
+      ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -618,14 +835,26 @@ class _WeatherPageState extends State<WeatherPage> {
     final maxTemps = _list('temperature_2m_max');
     final minTemps = _list('temperature_2m_min');
     final rain = _list('precipitation_probability_max');
-    final count = [dates.length, codes.length, maxTemps.length, minTemps.length].reduce((a, b) => a < b ? a : b);
+    final count = [
+      dates.length,
+      codes.length,
+      maxTemps.length,
+      minTemps.length,
+    ].reduce((a, b) => a < b ? a : b);
 
     if (count == 0) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Prévisions sur 5 jours', style: TextStyle(color: _text, fontSize: 17, fontWeight: FontWeight.w700)),
+        Text(
+          'Prévisions sur 5 jours',
+          style: TextStyle(
+            color: context.netColors.text,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 11),
         SizedBox(
           height: 150,
@@ -635,18 +864,51 @@ class _WeatherPageState extends State<WeatherPage> {
             separatorBuilder: (_, _) => const SizedBox(width: 9),
             itemBuilder: (context, index) {
               final code = _integer(codes[index]);
-              final rainChance = index < rain.length ? _integer(rain[index]) : 0;
+              final rainChance = index < rain.length
+                  ? _integer(rain[index])
+                  : 0;
               return Container(
                 width: 112,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-                decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: _border)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 13,
+                ),
+                decoration: BoxDecoration(
+                  color: context.netColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: context.netColors.border),
+                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(_dateLabel(dates[index].toString()), style: const TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w600)),
-                    Icon(_weatherIcon(code), color: _blue, size: 28),
-                    Text('${_number(maxTemps[index]).toStringAsFixed(0)}° / ${_number(minTemps[index]).toStringAsFixed(0)}°', style: const TextStyle(color: _text, fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text('Pluie $rainChance %', style: const TextStyle(color: _muted, fontSize: 10)),
+                    Text(
+                      _dateLabel(dates[index].toString()),
+                      style: TextStyle(
+                        color: context.netColors.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Icon(
+                      _weatherIcon(code),
+                      color: context.netColors.blue,
+                      size: 28,
+                    ),
+                    Text(
+                      '${_number(maxTemps[index]).toStringAsFixed(0)}° / ${_number(minTemps[index]).toStringAsFixed(0)}°',
+                      style: TextStyle(
+                        color: context.netColors.text,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Pluie $rainChance %',
+                      style: TextStyle(
+                        color: context.netColors.muted,
+                        fontSize: 10,
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -663,20 +925,38 @@ class _WeatherDetail extends StatelessWidget {
   final String label;
   final String value;
 
-  const _WeatherDetail({required this.icon, required this.label, required this.value});
+  const _WeatherDetail({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFF141A16), borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFF29352D))),
+      decoration: BoxDecoration(
+        color: context.netColors.surface,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: context.netColors.border),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(icon, color: const Color(0xFFC8FF35), size: 19),
-          Text(label, style: const TextStyle(color: Color(0xFF9AA79E), fontSize: 10)),
-          Text(value, style: const TextStyle(color: Color(0xFFF4F7F4), fontSize: 15, fontWeight: FontWeight.w700)),
+          Icon(icon, color: context.netColors.accent, size: 19),
+          Text(
+            label,
+            style: TextStyle(color: context.netColors.muted, fontSize: 10),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: context.netColors.text,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -688,10 +968,26 @@ class _WeatherLoadingPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 190,
-        decoration: BoxDecoration(color: const Color(0xFF141A16), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF29352D))),
-        child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(color: Color(0xFFC8FF35)), SizedBox(height: 12), Text('Chargement de la météo…', style: TextStyle(color: Color(0xFF9AA79E), fontSize: 12))])),
-      );
+    height: 190,
+    decoration: BoxDecoration(
+      color: context.netColors.surface,
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: context.netColors.border),
+    ),
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(color: context.netColors.accent),
+          SizedBox(height: 12),
+          Text(
+            'Chargement de la météo…',
+            style: TextStyle(color: context.netColors.muted, fontSize: 12),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _WeatherEmptyPanel extends StatelessWidget {
@@ -702,8 +998,35 @@ class _WeatherEmptyPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: const Color(0xFF141A16), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF29352D))),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off_outlined, color: Color(0xFFFFB454), size: 30), const SizedBox(height: 9), Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF9AA79E), fontSize: 12, height: 1.4)), if (onRetry != null) ...[const SizedBox(height: 10), TextButton(onPressed: onRetry, child: const Text('Réessayer'))]]),
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: context.netColors.surface,
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: context.netColors.border),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.cloud_off_outlined,
+          color: context.netColors.orange,
+          size: 30,
+        ),
+        const SizedBox(height: 9),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: context.netColors.muted,
+            fontSize: 12,
+            height: 1.4,
+          ),
+        ),
+        if (onRetry != null) ...[
+          const SizedBox(height: 10),
+          TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+        ],
+      ],
+    ),
+  );
 }

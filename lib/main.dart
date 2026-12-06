@@ -4,8 +4,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+
 import 'weather/weather_page.dart';
 import 'security/atelier4_page.dart';
+import 'theme/netcontrol_theme.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -15,13 +18,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
   await Hive.openBox<Map>(weatherCacheBoxName);
+  await initializeNetControlTheme();
   runApp(const ProviderScope(child: NetworkDashboardApp()));
 }
 
 /// Atelier 02: Authentification réelle via une API locale Python.
 /// Les comptes et secrets TOTP sont stockés côté serveur dans SQLite.
-final authControllerProvider =
-    ChangeNotifierProvider<AuthController>((ref) => AuthController());
+final authControllerProvider = ChangeNotifierProvider<AuthController>(
+  (ref) => AuthController(),
+);
 
 /// GoRouter réagit aux changements d'état publiés par AuthController.
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -56,7 +61,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
-      GoRoute(path: '/register', builder: (context, state) => const RegisterPage()),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterPage(),
+      ),
       GoRoute(
         path: '/setup-2fa',
         builder: (context, state) => const TwoFactorSetupPage(),
@@ -65,7 +73,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/two-factor',
         builder: (context, state) => const TwoFactorPage(),
       ),
-      GoRoute(path: '/', builder: (context, state) => const NetworkDashboardPage()),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const NetworkDashboardPage(),
+      ),
       GoRoute(
         path: '/weather',
         builder: (context, state) => const WeatherPage(),
@@ -172,7 +183,8 @@ class AuthController extends ChangeNotifier {
 
   Future<String?> enableTwoFactor(String code) async {
     final setupToken = _setupToken;
-    if (setupToken == null) return 'La configuration 2FA a expiré. Recommencez.';
+    if (setupToken == null)
+      return 'La configuration 2FA a expiré. Recommencez.';
     try {
       final response = await _client.post(
         _uri('/api/auth/2fa/enable'),
@@ -193,7 +205,8 @@ class AuthController extends ChangeNotifier {
 
   Future<String?> verifyPin(String code) async {
     final challenge = _challengeToken;
-    if (challenge == null) return 'La demande de connexion a expiré. Reconnectez-vous.';
+    if (challenge == null)
+      return 'La demande de connexion a expiré. Reconnectez-vous.';
     try {
       final response = await _client.post(
         _uri('/api/auth/2fa/verify'),
@@ -258,41 +271,19 @@ class AuthController extends ChangeNotifier {
   }
 }
 
-class AppColors {
-  static const background = Color(0xFF090B0A);
-  static const surface = Color(0xFF141816);
-  static const surfaceLight = Color(0xFF1B211E);
-  static const border = Color(0xFF28312C);
-  static const lime = Color(0xFFC8FF35);
-  static const text = Color(0xFFF4F7F4);
-  static const muted = Color(0xFF929D96);
-  static const red = Color(0xFFFF5C62);
-  static const blue = Color(0xFF71B7FF);
-  static const orange = Color(0xFFFFB454);
-}
-
 class NetworkDashboardApp extends ConsumerWidget {
   const NetworkDashboardApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'NetControl',
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: AppColors.background,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.lime,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: AppColors.lime,
-          surface: AppColors.surface,
-        ),
-        fontFamily: 'Roboto',
-      ),
+      theme: NetControlTheme.light,
+      darkTheme: NetControlTheme.dark,
+      themeMode: themeMode,
       routerConfig: router,
     );
   }
@@ -320,17 +311,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _submit() async {
-    if (_emailController.text.trim().isEmpty || _passwordController.text.isEmpty) {
+    if (_emailController.text.trim().isEmpty ||
+        _passwordController.text.isEmpty) {
       setState(() => _error = 'Veuillez remplir les deux champs.');
       return;
     }
-    setState(() { _isLoading = true; _error = null; });
-    final error = await ref.read(authControllerProvider).login(
-      _emailController.text,
-      _passwordController.text,
-    );
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    final error = await ref
+        .read(authControllerProvider)
+        .login(_emailController.text, _passwordController.text);
     if (!mounted) return;
-    setState(() { _isLoading = false; _error = error; });
+    setState(() {
+      _isLoading = false;
+      _error = error;
+    });
   }
 
   @override
@@ -350,7 +347,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.username, AutofillHints.email],
-            decoration: authInputDecoration(hint: 'nom@exemple.com', icon: Icons.alternate_email_rounded),
+            decoration: authInputDecoration(
+              context,
+              hint: 'nom@exemple.com',
+              icon: Icons.alternate_email_rounded,
+            ),
           ),
           const SizedBox(height: 18),
           const AuthFieldLabel('MOT DE PASSE'),
@@ -361,29 +362,48 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
             autofillHints: const [AutofillHints.password],
-            decoration: authInputDecoration(hint: 'Votre mot de passe', icon: Icons.key_rounded).copyWith(
-              suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: AppColors.muted),
-              ),
-            ),
+            decoration:
+                authInputDecoration(
+                  context,
+                  hint: 'Votre mot de passe',
+                  icon: Icons.key_rounded,
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: context.netColors.muted,
+                    ),
+                  ),
+                ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 14),
             AuthErrorMessage(_error!),
           ],
           const SizedBox(height: 24),
-          AuthPrimaryButton(label: 'Se connecter', isLoading: _isLoading, onPressed: _submit),
+          AuthPrimaryButton(
+            label: 'Se connecter',
+            isLoading: _isLoading,
+            onPressed: _submit,
+          ),
           const SizedBox(height: 12),
           TextButton(
             onPressed: () => context.go('/register'),
             child: const Text('Créer un nouveau compte'),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'La validation en deux étapes utilise une application Authenticator avec un code qui change toutes les 30 secondes.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.45),
+            style: TextStyle(
+              color: context.netColors.muted,
+              fontSize: 11,
+              height: 1.45,
+            ),
           ),
         ],
       ),
@@ -422,17 +442,27 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       return;
     }
     if (password.length < 10) {
-      setState(() => _error = 'Le mot de passe doit contenir au moins 10 caractères.');
+      setState(
+        () => _error = 'Le mot de passe doit contenir au moins 10 caractères.',
+      );
       return;
     }
     if (password != _confirmController.text) {
       setState(() => _error = 'Les mots de passe ne correspondent pas.');
       return;
     }
-    setState(() { _loading = true; _error = null; });
-    final error = await ref.read(authControllerProvider).register(email, password);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final error = await ref
+        .read(authControllerProvider)
+        .register(email, password);
     if (!mounted) return;
-    setState(() { _loading = false; _error = error; });
+    setState(() {
+      _loading = false;
+      _error = error;
+    });
   }
 
   @override
@@ -450,7 +480,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            decoration: authInputDecoration(hint: 'nom@exemple.com', icon: Icons.alternate_email_rounded),
+            decoration: authInputDecoration(
+              context,
+              hint: 'nom@exemple.com',
+              icon: Icons.alternate_email_rounded,
+            ),
           ),
           const SizedBox(height: 16),
           const AuthFieldLabel('MOT DE PASSE (10 CARACTÈRES MINIMUM)'),
@@ -458,12 +492,21 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           TextField(
             controller: _passwordController,
             obscureText: _obscure,
-            decoration: authInputDecoration(hint: 'Créer un mot de passe', icon: Icons.key_rounded).copyWith(
-              suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscure = !_obscure),
-                icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-              ),
-            ),
+            decoration:
+                authInputDecoration(
+                  context,
+                  hint: 'Créer un mot de passe',
+                  icon: Icons.key_rounded,
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
           ),
           const SizedBox(height: 16),
           const AuthFieldLabel('CONFIRMER LE MOT DE PASSE'),
@@ -472,16 +515,27 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             controller: _confirmController,
             obscureText: true,
             onSubmitted: (_) => _register(),
-            decoration: authInputDecoration(hint: 'Répéter le mot de passe', icon: Icons.verified_user_outlined),
+            decoration: authInputDecoration(
+              context,
+              hint: 'Répéter le mot de passe',
+              icon: Icons.verified_user_outlined,
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 14),
             AuthErrorMessage(_error!),
           ],
           const SizedBox(height: 22),
-          AuthPrimaryButton(label: 'Créer le compte', isLoading: _loading, onPressed: _register),
+          AuthPrimaryButton(
+            label: 'Créer le compte',
+            isLoading: _loading,
+            onPressed: _register,
+          ),
           const SizedBox(height: 8),
-          TextButton(onPressed: () => context.go('/login'), child: const Text('J’ai déjà un compte — Se connecter')),
+          TextButton(
+            onPressed: () => context.go('/login'),
+            child: const Text('J’ai déjà un compte — Se connecter'),
+          ),
         ],
       ),
     );
@@ -509,13 +563,22 @@ class _TwoFactorSetupPageState extends ConsumerState<TwoFactorSetupPage> {
   Future<void> _activate() async {
     final code = _codeController.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      setState(() => _error = 'Entrez le code à 6 chiffres affiché dans Authenticator.');
+      setState(
+        () =>
+            _error = 'Entrez le code à 6 chiffres affiché dans Authenticator.',
+      );
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     final error = await ref.read(authControllerProvider).enableTwoFactor(code);
     if (!mounted) return;
-    setState(() { _loading = false; _error = error; });
+    setState(() {
+      _loading = false;
+      _error = error;
+    });
   }
 
   @override
@@ -534,23 +597,41 @@ class _TwoFactorSetupPageState extends ConsumerState<TwoFactorSetupPage> {
             Center(
               child: Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                child: QrImageView(data: uri, size: 190, backgroundColor: Colors.white),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: QrImageView(
+                  data: uri,
+                  size: 190,
+                  backgroundColor: Colors.white,
+                ),
               ),
             ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             '1. Ouvrez Authenticator sur votre téléphone.\n2. Ajoutez un compte en scannant le QR code.\n3. Recopiez le code à 6 chiffres affiché.',
-            style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.6),
+            style: TextStyle(
+              color: context.netColors.muted,
+              fontSize: 12,
+              height: 1.6,
+            ),
           ),
           if (auth.totpSecret != null) ...[
             const SizedBox(height: 12),
-            const AuthFieldLabel('CLÉ DE CONFIGURATION (SI LE QR NE FONCTIONNE PAS)'),
+            const AuthFieldLabel(
+              'CLÉ DE CONFIGURATION (SI LE QR NE FONCTIONNE PAS)',
+            ),
             const SizedBox(height: 6),
             SelectableText(
               auth.totpSecret!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.lime, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+              style: TextStyle(
+                color: context.netColors.accent,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+              ),
             ),
           ],
           const SizedBox(height: 18),
@@ -561,23 +642,41 @@ class _TwoFactorSetupPageState extends ConsumerState<TwoFactorSetupPage> {
             keyboardType: TextInputType.number,
             maxLength: 6,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.text, fontSize: 27, letterSpacing: 12, fontWeight: FontWeight.w700),
-            decoration: authInputDecoration(hint: '••••••', icon: Icons.pin_outlined).copyWith(counterText: ''),
+            style: TextStyle(
+              color: context.netColors.text,
+              fontSize: 27,
+              letterSpacing: 12,
+              fontWeight: FontWeight.w700,
+            ),
+            decoration: authInputDecoration(
+              context,
+              hint: '••••••',
+              icon: Icons.pin_outlined,
+            ).copyWith(counterText: ''),
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
             AuthErrorMessage(_error!),
           ],
           const SizedBox(height: 18),
-          AuthPrimaryButton(label: 'Activer la 2FA et continuer', isLoading: _loading, onPressed: _activate),
+          AuthPrimaryButton(
+            label: 'Activer la 2FA et continuer',
+            isLoading: _loading,
+            onPressed: _activate,
+          ),
           TextButton(
-            onPressed: () => ref.read(authControllerProvider).cancelPendingFlow(),
+            onPressed: () =>
+                ref.read(authControllerProvider).cancelPendingFlow(),
             child: const Text('Annuler et revenir à la connexion'),
           ),
-          const Text(
+          Text(
             'Le code TOTP est renouvelé automatiquement toutes les 30 secondes. Ne partagez jamais votre clé secrète.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 10, height: 1.4),
+            style: TextStyle(
+              color: context.netColors.muted,
+              fontSize: 10,
+              height: 1.4,
+            ),
           ),
         ],
       ),
@@ -609,10 +708,16 @@ class _TwoFactorPageState extends ConsumerState<TwoFactorPage> {
       setState(() => _error = 'Le code doit contenir 6 chiffres.');
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     final error = await ref.read(authControllerProvider).verifyPin(pin);
     if (!mounted) return;
-    setState(() { _loading = false; _error = error; });
+    setState(() {
+      _loading = false;
+      _error = error;
+    });
   }
 
   @override
@@ -633,29 +738,50 @@ class _TwoFactorPageState extends ConsumerState<TwoFactorPage> {
             textInputAction: TextInputAction.done,
             maxLength: 6,
             onSubmitted: (_) => _verify(),
-            onChanged: (_) { if (_error != null) setState(() => _error = null); },
-            style: const TextStyle(color: AppColors.text, fontSize: 27, letterSpacing: 12, fontWeight: FontWeight.w700),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            style: TextStyle(
+              color: context.netColors.text,
+              fontSize: 27,
+              letterSpacing: 12,
+              fontWeight: FontWeight.w700,
+            ),
             textAlign: TextAlign.center,
-            decoration: authInputDecoration(hint: '••••••', icon: Icons.pin_outlined).copyWith(counterText: ''),
+            decoration: authInputDecoration(
+              context,
+              hint: '••••••',
+              icon: Icons.pin_outlined,
+            ).copyWith(counterText: ''),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             AuthErrorMessage(_error!),
           ],
           const SizedBox(height: 22),
-          AuthPrimaryButton(label: 'Valider le code', isLoading: _loading, onPressed: _verify),
+          AuthPrimaryButton(
+            label: 'Valider le code',
+            isLoading: _loading,
+            onPressed: _verify,
+          ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Le code est différent à chaque période de 30 secondes. Vérifiez que l’heure de votre téléphone est automatique.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.45),
+            style: TextStyle(
+              color: context.netColors.muted,
+              fontSize: 11,
+              height: 1.45,
+            ),
           ),
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: () => ref.read(authControllerProvider).logout(),
             icon: const Icon(Icons.arrow_back_rounded, size: 17),
             label: const Text('Retour à la connexion'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+            style: TextButton.styleFrom(
+              foregroundColor: context.netColors.muted,
+            ),
           ),
         ],
       ),
@@ -685,11 +811,11 @@ class AuthPageFrame extends StatelessWidget {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment(0, -0.7),
             radius: 1.25,
-            colors: [Color(0xFF19231B), AppColors.background],
+            colors: [context.netColors.heroStart, context.netColors.background],
           ),
         ),
         child: SafeArea(
@@ -701,11 +827,15 @@ class AuthPageFrame extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(28),
                   decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.97),
+                    color: context.netColors.surface.withValues(alpha: 0.97),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: context.netColors.border),
                     boxShadow: const [
-                      BoxShadow(color: Colors.black38, blurRadius: 36, offset: Offset(0, 18)),
+                      BoxShadow(
+                        color: Colors.black38,
+                        blurRadius: 36,
+                        offset: Offset(0, 18),
+                      ),
                     ],
                   ),
                   child: Column(
@@ -718,32 +848,55 @@ class AuthPageFrame extends StatelessWidget {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: AppColors.lime,
+                              color: context.netColors.accent,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: Icon(icon, color: Colors.black, size: 23),
+                            child: Icon(
+                              icon,
+                              color: context.netColors.buttonText,
+                              size: 23,
+                            ),
                           ),
                           const SizedBox(width: 12),
-                          const Text(
+                          Text(
                             'NetControl',
-                            style: TextStyle(color: AppColors.text, fontSize: 19, fontWeight: FontWeight.w800),
+                            style: TextStyle(
+                              color: context.netColors.text,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                           const Spacer(),
+                          const ThemeModeToggle(),
                           Text(
                             step,
-                            style: const TextStyle(color: AppColors.lime, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1),
+                            style: TextStyle(
+                              color: context.netColors.accent,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 30),
                       Text(
                         title,
-                        style: const TextStyle(color: AppColors.text, fontSize: 25, height: 1.15, fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          color: context.netColors.text,
+                          fontSize: 25,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: 9),
                       Text(
                         subtitle,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 13, height: 1.5),
+                        style: TextStyle(
+                          color: context.netColors.muted,
+                          fontSize: 13,
+                          height: 1.5,
+                        ),
                       ),
                       const SizedBox(height: 26),
                       child,
@@ -764,30 +917,39 @@ class AuthFieldLabel extends StatelessWidget {
   const AuthFieldLabel(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Text(
-        text,
-        style: const TextStyle(color: AppColors.muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1),
-      );
+    text,
+    style: TextStyle(
+      color: context.netColors.muted,
+      fontSize: 10,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1,
+    ),
+  );
 }
 
-InputDecoration authInputDecoration({required String hint, required IconData icon}) {
+InputDecoration authInputDecoration(
+  BuildContext context, {
+  required String hint,
+  required IconData icon,
+}) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: const TextStyle(color: Color(0xFF657069), fontSize: 13),
-    prefixIcon: Icon(icon, color: AppColors.muted, size: 19),
+    hintStyle: TextStyle(color: context.netColors.muted, fontSize: 13),
+    prefixIcon: Icon(icon, color: context.netColors.muted, size: 19),
     filled: true,
-    fillColor: AppColors.background,
+    fillColor: context.netColors.background,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.border),
+      borderSide: BorderSide(color: context.netColors.border),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.lime, width: 1.4),
+      borderSide: BorderSide(color: context.netColors.accent, width: 1.4),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.red),
+      borderSide: BorderSide(color: context.netColors.danger),
     ),
   );
 }
@@ -809,13 +971,24 @@ class AuthPrimaryButton extends StatelessWidget {
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.lime,
-          foregroundColor: Colors.black,
-          disabledBackgroundColor: AppColors.lime.withValues(alpha: 0.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          backgroundColor: context.netColors.accent,
+          foregroundColor: context.netColors.buttonText,
+          disabledBackgroundColor: context.netColors.accent.withValues(
+            alpha: 0.5,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         child: isLoading
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+            ? SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: context.netColors.buttonText,
+                ),
+              )
             : Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     );
@@ -827,20 +1000,31 @@ class AuthErrorMessage extends StatelessWidget {
   const AuthErrorMessage(this.message, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: AppColors.red.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.red.withValues(alpha: 0.45)),
+    padding: const EdgeInsets.all(11),
+    decoration: BoxDecoration(
+      color: context.netColors.danger.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(
+        color: context.netColors.danger.withValues(alpha: 0.45),
+      ),
+    ),
+    child: Row(
+      children: [
+        Icon(
+          Icons.error_outline_rounded,
+          color: context.netColors.danger,
+          size: 17,
         ),
-        child: Row(
-          children: [
-            const Icon(Icons.error_outline_rounded, color: AppColors.red, size: 17),
-            const SizedBox(width: 8),
-            Expanded(child: Text(message, style: const TextStyle(color: AppColors.text, fontSize: 12))),
-          ],
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            message,
+            style: TextStyle(color: context.netColors.text, fontSize: 12),
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class NetworkDashboardPage extends ConsumerWidget {
@@ -893,13 +1077,14 @@ class SideNavigation extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accountEmail = ref.watch(authControllerProvider).email ?? 'Compte authentifié';
+    final accountEmail =
+        ref.watch(authControllerProvider).email ?? 'Compte authentifié';
     final currentLocation = GoRouterState.of(context).matchedLocation;
     return Container(
       width: 232,
-      decoration: const BoxDecoration(
-        color: Color(0xFF0D100E),
-        border: Border(right: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.netColors.background,
+        border: Border(right: BorderSide(color: context.netColors.border)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 26, 16, 20),
       child: Column(
@@ -911,27 +1096,28 @@ class SideNavigation extends ConsumerWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.lime,
+                  color: context.netColors.accent,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.hub_rounded,
-                  color: Colors.black,
+                  color: context.netColors.buttonText,
                   size: 22,
                 ),
               ),
               const SizedBox(width: 11),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'NetControl',
                   style: TextStyle(
-                    color: AppColors.text,
+                    color: context.netColors.text,
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
                     letterSpacing: 0.2,
                   ),
                 ),
               ),
+              const ThemeModeToggle(),
             ],
           ),
           const SizedBox(height: 42),
@@ -963,26 +1149,30 @@ class SideNavigation extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.netColors.surface,
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: context.netColors.border),
             ),
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 17,
-                  backgroundColor: AppColors.surfaceLight,
-                  child: Icon(Icons.person, color: AppColors.lime, size: 19),
+                  backgroundColor: context.netColors.surfaceAlt,
+                  child: Icon(
+                    Icons.person,
+                    color: context.netColors.accent,
+                    size: 19,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Compte authentifié',
                         style: TextStyle(
-                          color: AppColors.text,
+                          color: context.netColors.text,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -991,7 +1181,10 @@ class SideNavigation extends ConsumerWidget {
                       Text(
                         accountEmail,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                        style: TextStyle(
+                          color: context.netColors.muted,
+                          fontSize: 10,
+                        ),
                       ),
                     ],
                   ),
@@ -1028,26 +1221,32 @@ class NavItem extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 7),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? AppColors.lime.withValues(alpha: 0.12) : Colors.transparent,
+          color: selected
+              ? context.netColors.accent.withValues(alpha: 0.12)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
         ),
         child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 19,
-            color: selected ? AppColors.lime : AppColors.muted,
-          ),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: TextStyle(
-              color: selected ? AppColors.lime : AppColors.muted,
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          children: [
+            Icon(
+              icon,
+              size: 19,
+              color: selected
+                  ? context.netColors.accent
+                  : context.netColors.muted,
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected
+                    ? context.netColors.accent
+                    : context.netColors.muted,
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1062,43 +1261,57 @@ class CompactTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(isMobile ? 16 : 24, 15, isMobile ? 16 : 24, 12),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 24,
+        15,
+        isMobile ? 16 : 24,
+        12,
+      ),
       child: Row(
         children: [
           Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.lime,
+              color: context.netColors.accent,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: const Icon(Icons.hub_rounded, color: Colors.black, size: 21),
+            child: Icon(
+              Icons.hub_rounded,
+              color: context.netColors.buttonText,
+              size: 21,
+            ),
           ),
           const SizedBox(width: 10),
-          const Text(
+          Text(
             'NetControl',
             style: TextStyle(
-              color: AppColors.text,
+              color: context.netColors.text,
               fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
           ),
           const Spacer(),
+          const ThemeModeToggle(),
           IconButton(
             tooltip: 'Audit sécurité',
             onPressed: () => context.go('/security'),
-            icon: const Icon(Icons.shield_outlined, color: AppColors.muted),
+            icon: Icon(Icons.shield_outlined, color: context.netColors.muted),
           ),
           IconButton(
             tooltip: 'Météo',
             onPressed: () => context.go('/weather'),
-            icon: const Icon(Icons.cloud_outlined, color: AppColors.muted),
+            icon: Icon(Icons.cloud_outlined, color: context.netColors.muted),
           ),
           const SizedBox(width: 3),
-          const CircleAvatar(
+          CircleAvatar(
             radius: 17,
-            backgroundColor: AppColors.surfaceLight,
-            child: Icon(Icons.person, color: AppColors.lime, size: 18),
+            backgroundColor: context.netColors.surfaceAlt,
+            child: Icon(
+              Icons.person,
+              color: context.netColors.accent,
+              size: 18,
+            ),
           ),
         ],
       ),
@@ -1110,7 +1323,11 @@ class DashboardContent extends StatefulWidget {
   final double availableWidth;
   final String authToken;
 
-  const DashboardContent({super.key, required this.availableWidth, required this.authToken});
+  const DashboardContent({
+    super.key,
+    required this.availableWidth,
+    required this.authToken,
+  });
 
   @override
   State<DashboardContent> createState() => _DashboardContentState();
@@ -1207,7 +1424,6 @@ class _DashboardContentState extends State<DashboardContent> {
   String _formatPercent(double? value) =>
       value == null ? '--' : value.toStringAsFixed(1);
 
-
   String _formatTime(DateTime? value) {
     if (value == null) return 'En attente';
     final h = value.hour.toString().padLeft(2, '0');
@@ -1220,7 +1436,10 @@ class _DashboardContentState extends State<DashboardContent> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final contentWidth = math.min(widget.availableWidth, constraints.maxWidth);
+        final contentWidth = math.min(
+          widget.availableWidth,
+          constraints.maxWidth,
+        );
         final isMobile = contentWidth < 620;
         final isTablet = contentWidth < 1000;
 
@@ -1243,7 +1462,10 @@ class _DashboardContentState extends State<DashboardContent> {
                 children: [
                   PageHeading(isMobile: isMobile),
                   const SizedBox(height: 20),
-                  AlertBanner(isConnected: _isConnected, errorMessage: _errorMessage),
+                  AlertBanner(
+                    isConnected: _isConnected,
+                    errorMessage: _errorMessage,
+                  ),
                   const SizedBox(height: 18),
                   ServerStatusCard(
                     isConnected: _isConnected,
@@ -1312,7 +1534,10 @@ class _DashboardContentState extends State<DashboardContent> {
                   const SizedBox(height: 12),
                   Text(
                     'Source : Windows / psutil • Actualisation automatique toutes les 2 secondes',
-                    style: TextStyle(color: AppColors.muted.withValues(alpha: 0.8), fontSize: 9),
+                    style: TextStyle(
+                      color: context.netColors.muted.withValues(alpha: 0.8),
+                      fontSize: 9,
+                    ),
                   ),
                 ],
               ),
@@ -1334,10 +1559,10 @@ class PageHeading extends ConsumerWidget {
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Vue générale',
           style: TextStyle(
-            color: AppColors.text,
+            color: context.netColors.text,
             fontSize: 25,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
@@ -1346,17 +1571,27 @@ class PageHeading extends ConsumerWidget {
         const SizedBox(height: 5),
         Text(
           'Surveillez les ressources de votre ordinateur en temps réel.',
-          style: TextStyle(color: AppColors.muted, fontSize: isMobile ? 12 : 13),
+          style: TextStyle(
+            color: context.netColors.muted,
+            fontSize: isMobile ? 12 : 13,
+          ),
         ),
       ],
     );
 
     final dateIndicator = Row(
       mainAxisSize: MainAxisSize.min,
-      children: const [
-        Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.muted),
+      children: [
+        Icon(
+          Icons.calendar_today_outlined,
+          size: 14,
+          color: context.netColors.muted,
+        ),
         SizedBox(width: 7),
-        Text('Aujourd’hui', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+        Text(
+          'Aujourd’hui',
+          style: TextStyle(color: context.netColors.muted, fontSize: 12),
+        ),
       ],
     );
 
@@ -1369,9 +1604,9 @@ class PageHeading extends ConsumerWidget {
           tooltip: 'Déconnexion',
           onPressed: () => ref.read(authControllerProvider).logout(),
           style: IconButton.styleFrom(
-            foregroundColor: AppColors.muted,
-            backgroundColor: AppColors.surface,
-            side: const BorderSide(color: AppColors.border),
+            foregroundColor: context.netColors.muted,
+            backgroundColor: context.netColors.surface,
+            side: BorderSide(color: context.netColors.border),
           ),
           icon: const Icon(Icons.logout_rounded, size: 18),
         ),
@@ -1385,7 +1620,12 @@ class PageHeading extends ConsumerWidget {
       );
     }
 
-    return Row(children: [Expanded(child: title), actions]);
+    return Row(
+      children: [
+        Expanded(child: title),
+        actions,
+      ],
+    );
   }
 }
 
@@ -1401,7 +1641,9 @@ class AlertBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isConnected ? AppColors.lime : AppColors.red;
+    final color = isConnected
+        ? context.netColors.accent
+        : context.netColors.danger;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
       decoration: BoxDecoration(
@@ -1412,7 +1654,9 @@ class AlertBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            isConnected ? Icons.check_circle_outline_rounded : Icons.warning_amber_rounded,
+            isConnected
+                ? Icons.check_circle_outline_rounded
+                : Icons.warning_amber_rounded,
             color: color,
             size: 21,
           ),
@@ -1422,9 +1666,11 @@ class AlertBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isConnected ? 'Collecteur local connecté' : 'Backend Python non connecté',
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  isConnected
+                      ? 'Collecteur local connecté'
+                      : 'Backend Python non connecté',
+                  style: TextStyle(
+                    color: context.netColors.text,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1434,7 +1680,10 @@ class AlertBanner extends StatelessWidget {
                   isConnected
                       ? 'Les mesures CPU, RAM et réseau sont actualisées automatiquement.'
                       : 'Démarrez monitor_server.py puis actualisez cette page. ${errorMessage ?? ''}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                  style: TextStyle(
+                    color: context.netColors.muted,
+                    fontSize: 11,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1471,7 +1720,9 @@ class ServerStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = isConnected ? AppColors.lime : AppColors.red;
+    final statusColor = isConnected
+        ? context.netColors.accent
+        : context.netColors.danger;
     return Panel(
       padding: const EdgeInsets.all(17),
       child: Column(
@@ -1483,15 +1734,19 @@ class ServerStatusCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: AppColors.lime.withValues(alpha: 0.12),
+                  color: context.netColors.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const Align(
+                    Align(
                       alignment: Alignment.center,
-                      child: Icon(Icons.computer_rounded, color: AppColors.lime, size: 22),
+                      child: Icon(
+                        Icons.computer_rounded,
+                        color: context.netColors.accent,
+                        size: 22,
+                      ),
                     ),
                     Positioned(
                       right: 0,
@@ -1502,7 +1757,10 @@ class ServerStatusCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: statusColor,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.surface, width: 2),
+                          border: Border.all(
+                            color: context.netColors.surface,
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
@@ -1510,14 +1768,14 @@ class ServerStatusCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Ordinateur surveillé',
                       style: TextStyle(
-                        color: AppColors.text,
+                        color: context.netColors.text,
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                       ),
@@ -1525,7 +1783,10 @@ class ServerStatusCard extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Collecteur local • 127.0.0.1:8765',
-                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                      style: TextStyle(
+                        color: context.netColors.muted,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -1537,7 +1798,7 @@ class ServerStatusCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 17),
-          const Divider(color: AppColors.border, height: 1),
+          Divider(color: context.netColors.border, height: 1),
           const SizedBox(height: 14),
           Wrap(
             spacing: 22,
@@ -1545,7 +1806,9 @@ class ServerStatusCard extends StatelessWidget {
             children: [
               ServerInfo(
                 label: 'Utilisation CPU',
-                value: cpuPercent == null ? '--' : '${cpuPercent!.toStringAsFixed(1)}%',
+                value: cpuPercent == null
+                    ? '--'
+                    : '${cpuPercent!.toStringAsFixed(1)}%',
               ),
               ServerInfo(label: 'RAM utilisée', value: ramText),
               ServerInfo(
@@ -1574,12 +1837,15 @@ class ServerInfo extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 10)),
+          Text(
+            label,
+            style: TextStyle(color: context.netColors.muted, fontSize: 10),
+          ),
           const SizedBox(height: 5),
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.text,
+            style: TextStyle(
+              color: context.netColors.text,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -1615,7 +1881,11 @@ class StatusPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -1650,9 +1920,13 @@ class MetricsGrid extends StatelessWidget {
         final itemWidth = isMobile
             ? (constraints.maxWidth - gap) / 2
             : (constraints.maxWidth - gap * 3) / 4;
-        String percent(double? value) => value == null ? '--' : value.toStringAsFixed(1);
-        String rate(double? value) => value == null ? '--' : value.toStringAsFixed(1);
-        final waitText = isConnected ? 'Mesure Windows en direct' : 'En attente du collecteur';
+        String percent(double? value) =>
+            value == null ? '--' : value.toStringAsFixed(1);
+        String rate(double? value) =>
+            value == null ? '--' : value.toStringAsFixed(1);
+        final waitText = isConnected
+            ? 'Mesure Windows en direct'
+            : 'En attente du collecteur';
 
         return Wrap(
           spacing: gap,
@@ -1666,7 +1940,7 @@ class MetricsGrid extends StatelessWidget {
                 suffix: '%',
                 detail: waitText,
                 icon: Icons.memory_rounded,
-                color: AppColors.lime,
+                color: context.netColors.accent,
               ),
             ),
             SizedBox(
@@ -1675,9 +1949,11 @@ class MetricsGrid extends StatelessWidget {
                 title: 'Mémoire RAM',
                 value: percent(ramPercent),
                 suffix: '%',
-                detail: ramText == '--' ? 'En attente des données' : '$ramText utilisés',
+                detail: ramText == '--'
+                    ? 'En attente des données'
+                    : '$ramText utilisés',
                 icon: Icons.storage_rounded,
-                color: AppColors.blue,
+                color: context.netColors.blue,
               ),
             ),
             SizedBox(
@@ -1688,7 +1964,7 @@ class MetricsGrid extends StatelessWidget {
                 suffix: ' KB/s',
                 detail: 'Données reçues',
                 icon: Icons.download_rounded,
-                color: AppColors.orange,
+                color: context.netColors.orange,
               ),
             ),
             SizedBox(
@@ -1699,7 +1975,7 @@ class MetricsGrid extends StatelessWidget {
                 suffix: ' KB/s',
                 detail: 'Données envoyées',
                 icon: Icons.upload_rounded,
-                color: AppColors.lime,
+                color: context.netColors.accent,
               ),
             ),
           ],
@@ -1745,7 +2021,7 @@ class MetricCard extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.muted, fontSize: 10),
+            style: TextStyle(color: context.netColors.muted, fontSize: 10),
           ),
           const SizedBox(height: 5),
           FittedBox(
@@ -1756,16 +2032,16 @@ class MetricCard extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: value,
-                    style: const TextStyle(
-                      color: AppColors.text,
+                    style: TextStyle(
+                      color: context.netColors.text,
                       fontSize: 25,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   TextSpan(
                     text: suffix,
-                    style: const TextStyle(
-                      color: AppColors.muted,
+                    style: TextStyle(
+                      color: context.netColors.muted,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1810,24 +2086,18 @@ class ChartsSection extends StatelessWidget {
       currentValue: cpuCurrent == '--' ? '--' : '$cpuCurrent%',
       subtitle: 'Charge processeur',
       values: cpuValues,
-      color: AppColors.lime,
+      color: context.netColors.accent,
     );
     final ramCard = ChartCard(
       title: 'Utilisation RAM',
       currentValue: ramCurrent == '--' ? '--' : '$ramCurrent%',
       subtitle: 'Mémoire utilisée',
       values: ramValues,
-      color: AppColors.blue,
+      color: context.netColors.blue,
     );
 
     if (isMobile) {
-      return Column(
-        children: [
-          cpuCard,
-          const SizedBox(height: 14),
-          ramCard,
-        ],
-      );
+      return Column(children: [cpuCard, const SizedBox(height: 14), ramCard]);
     }
 
     return Row(
@@ -1869,8 +2139,8 @@ class ChartCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  style: TextStyle(
+                    color: context.netColors.text,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -1884,8 +2154,8 @@ class ChartCard extends StatelessWidget {
             children: [
               Text(
                 currentValue,
-                style: const TextStyle(
-                  color: AppColors.text,
+                style: TextStyle(
+                  color: context.netColors.text,
                   fontSize: 25,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1895,7 +2165,10 @@ class ChartCard extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   subtitle,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 10),
+                  style: TextStyle(
+                    color: context.netColors.muted,
+                    fontSize: 10,
+                  ),
                 ),
               ),
             ],
@@ -1905,22 +2178,35 @@ class ChartCard extends StatelessWidget {
             height: 118,
             width: double.infinity,
             child: values.length < 2
-                ? const Center(
+                ? Center(
                     child: Text(
                       'Collecte des premières mesures…',
-                      style: TextStyle(color: AppColors.muted, fontSize: 10),
+                      style: TextStyle(
+                        color: context.netColors.muted,
+                        fontSize: 10,
+                      ),
                     ),
                   )
                 : CustomPaint(
-                    painter: LineChartPainter(values: values, color: color),
+                    painter: LineChartPainter(
+                      values: values,
+                      color: color,
+                      gridColor: context.netColors.border,
+                    ),
                   ),
           ),
           const SizedBox(height: 10),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Début collecte', style: TextStyle(color: AppColors.muted, fontSize: 9)),
-              Text('Maintenant', style: TextStyle(color: AppColors.muted, fontSize: 9)),
+              Text(
+                'Début collecte',
+                style: TextStyle(color: context.netColors.muted, fontSize: 9),
+              ),
+              Text(
+                'Maintenant',
+                style: TextStyle(color: context.netColors.muted, fontSize: 9),
+              ),
             ],
           ),
         ],
@@ -1932,15 +2218,20 @@ class ChartCard extends StatelessWidget {
 class LineChartPainter extends CustomPainter {
   final List<double> values;
   final Color color;
+  final Color gridColor;
 
-  LineChartPainter({required this.values, required this.color});
+  LineChartPainter({
+    required this.values,
+    required this.color,
+    required this.gridColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (values.length < 2 || size.isEmpty) return;
 
     final gridPaint = Paint()
-      ..color = AppColors.border.withValues(alpha: 0.75)
+      ..color = gridColor.withValues(alpha: 0.75)
       ..strokeWidth = 1;
 
     for (var i = 0; i <= 3; i++) {
@@ -2006,7 +2297,9 @@ class LineChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant LineChartPainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.values != values;
+    return oldDelegate.color != color ||
+        oldDelegate.gridColor != gridColor ||
+        oldDelegate.values != values;
   }
 }
 
@@ -2018,16 +2311,18 @@ class DevicesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = isConnected ? 'Actif' : 'En attente';
-    final stateColor = isConnected ? AppColors.lime : AppColors.red;
+    final stateColor = isConnected
+        ? context.netColors.accent
+        : context.netColors.danger;
     return Panel(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Sources de mesure Windows',
             style: TextStyle(
-              color: AppColors.text,
+              color: context.netColors.text,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -2040,7 +2335,7 @@ class DevicesCard extends StatelessWidget {
             status: state,
             color: stateColor,
           ),
-          const Divider(color: AppColors.border, height: 22),
+          Divider(color: context.netColors.border, height: 22),
           DeviceRow(
             icon: Icons.storage_rounded,
             name: 'Mémoire vive',
@@ -2048,7 +2343,7 @@ class DevicesCard extends StatelessWidget {
             status: state,
             color: stateColor,
           ),
-          const Divider(color: AppColors.border, height: 22),
+          Divider(color: context.netColors.border, height: 22),
           DeviceRow(
             icon: Icons.wifi_rounded,
             name: 'Interfaces réseau',
@@ -2086,10 +2381,10 @@ class DeviceRow extends StatelessWidget {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
+            color: context.netColors.surfaceAlt,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: AppColors.muted, size: 18),
+          child: Icon(icon, color: context.netColors.muted, size: 18),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -2099,10 +2394,13 @@ class DeviceRow extends StatelessWidget {
               Text(
                 name,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.text, fontSize: 11),
+                style: TextStyle(color: context.netColors.text, fontSize: 11),
               ),
               const SizedBox(height: 3),
-              Text(address, style: const TextStyle(color: AppColors.muted, fontSize: 9)),
+              Text(
+                address,
+                style: TextStyle(color: context.netColors.muted, fontSize: 9),
+              ),
             ],
           ),
         ),
@@ -2132,41 +2430,49 @@ class ActivityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'État de la surveillance',
             style: TextStyle(
-              color: AppColors.text,
+              color: context.netColors.text,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 17),
           ActivityRow(
-            icon: isConnected ? Icons.check_circle_outline_rounded : Icons.error_outline_rounded,
-            color: isConnected ? AppColors.lime : AppColors.red,
-            title: isConnected ? 'API Python connectée' : 'API Python indisponible',
+            icon: isConnected
+                ? Icons.check_circle_outline_rounded
+                : Icons.error_outline_rounded,
+            color: isConnected
+                ? context.netColors.accent
+                : context.netColors.danger,
+            title: isConnected
+                ? 'API Python connectée'
+                : 'API Python indisponible',
             time: 'http://127.0.0.1:8765',
           ),
           const SizedBox(height: 17),
-          const ActivityRow(
+          ActivityRow(
             icon: Icons.memory_rounded,
-            color: AppColors.lime,
+            color: context.netColors.accent,
             title: 'Lecture CPU avec psutil',
             time: 'Mesure du processeur Windows',
           ),
           const SizedBox(height: 17),
-          const ActivityRow(
+          ActivityRow(
             icon: Icons.storage_rounded,
-            color: AppColors.blue,
+            color: context.netColors.blue,
             title: 'Lecture RAM avec psutil',
             time: 'Mémoire utilisée et totale',
           ),
           const SizedBox(height: 17),
           ActivityRow(
             icon: Icons.update_rounded,
-            color: AppColors.orange,
+            color: context.netColors.orange,
             title: 'Dernière mise à jour : $lastUpdated',
-            time: latencyMs == null ? 'Latence API : --' : 'Latence API : $latencyMs ms',
+            time: latencyMs == null
+                ? 'Latence API : --'
+                : 'Latence API : $latencyMs ms',
           ),
         ],
       ),
@@ -2201,10 +2507,13 @@ class ActivityRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(color: AppColors.text, fontSize: 11),
+                style: TextStyle(color: context.netColors.text, fontSize: 11),
               ),
               const SizedBox(height: 4),
-              Text(time, style: const TextStyle(color: AppColors.muted, fontSize: 9)),
+              Text(
+                time,
+                style: TextStyle(color: context.netColors.muted, fontSize: 9),
+              ),
             ],
           ),
         ),
@@ -2229,9 +2538,9 @@ class Panel extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.netColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 1),
+        border: Border.all(color: context.netColors.border, width: 1),
       ),
       child: child,
     );
@@ -2247,8 +2556,8 @@ class SmallLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        color: AppColors.muted,
+      style: TextStyle(
+        color: context.netColors.muted,
         fontSize: 9,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.1,
